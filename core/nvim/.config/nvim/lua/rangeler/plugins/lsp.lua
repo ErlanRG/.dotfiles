@@ -36,6 +36,30 @@ return {
                 -- stylua: ignore end
 
                 local client = vim.lsp.get_client_by_id(event.data.client_id)
+
+                -- Tinymist: usar el main.typ del proyecto para compartir
+                -- bibliografía/labels con los archivos de sections/
+                if client and client.name == 'tinymist' then
+                    local root = vim.fs.root(event.buf, { '.git' })
+                    local main = root and vim.fs.joinpath(root, 'main.typ')
+
+                    if main and vim.uv.fs_stat(main) then
+                        client:exec_cmd({
+                            title = 'tinymist: pin main',
+                            command = 'tinymist.pinMain',
+                            arguments = { main },
+                        }, { bufnr = event.buf })
+                    end
+
+                    map('<leader>tp', function()
+                        client:exec_cmd({
+                            title = 'pin',
+                            command = 'tinymist.pinMain',
+                            arguments = { vim.api.nvim_buf_get_name(0) },
+                        }, { bufnr = event.buf })
+                    end, '[T]inymist [P]in')
+                end
+
                 if client and client:supports_method('textDocument/documentHighlight', event.buf) then
                     local highlight_augroup = vim.api.nvim_create_augroup('lsp-highlight', { clear = false })
                     vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {
@@ -78,6 +102,14 @@ return {
             lua_ls = server_cfg.lua_ls,
             pyright = {},
             texlab = {},
+            tinymist = {
+                root_markers = { '.git' },
+                settings = {
+                    formatterMode = 'typstyle',
+                    exportPdf = 'onType',
+                    semanticTokens = 'disable',
+                },
+            },
             ts_ls = {},
         }
 
